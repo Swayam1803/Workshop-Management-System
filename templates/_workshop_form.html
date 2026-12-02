@@ -1,0 +1,26 @@
+{% from '_macros.html' import csrf %}
+<form method="post" enctype="multipart/form-data" class="card-panel" id="workshop-form" novalidate>
+  {{ csrf() }}
+  <div class="row g-3">
+    <div class="col-md-8"><label class="form-label" for="title">Title</label><input class="form-control" id="title" name="title" maxlength="120" value="{{ f.title }}" required></div>
+    <div class="col-md-4"><label class="form-label" for="category">Category</label>
+      <select class="form-select" id="category" name="category" required>{% for c in CATEGORIES %}<option {{ 'selected' if f.category == c }}>{{ c }}</option>{% endfor %}</select></div>
+    <div class="col-12"><label class="form-label" for="description">Description</label><textarea class="form-control" id="description" name="description" rows="5" maxlength="3000" required>{{ f.description }}</textarea></div>
+    <div class="col-md-6"><label class="form-label" for="instructor">Instructor name</label><input class="form-control" id="instructor" name="instructor" maxlength="100" value="{{ f.instructor }}" required></div>
+    <div class="col-md-3"><label class="form-label" for="mode">Mode</label>
+      <select class="form-select" id="mode" name="mode">{% for m in MODES %}<option {{ 'selected' if f.mode == m }}>{{ m }}</option>{% endfor %}</select></div>
+    <div class="col-md-3"><label class="form-label" for="max_capacity">Maximum capacity</label><input class="form-control" id="max_capacity" name="max_capacity" type="number" min="1" max="5000" value="{{ f.max_capacity }}" required></div>
+    <div class="col-md-4"><label class="form-label" for="date">Date</label><input class="form-control" id="date" name="date" type="date" value="{{ f.date }}" required></div>
+    <div class="col-6 col-md-4"><label class="form-label" for="start_time">Start time</label><input class="form-control" id="start_time" name="start_time" type="time" value="{{ f.start_time }}" required></div>
+    <div class="col-6 col-md-4"><label class="form-label" for="end_time">End time</label><input class="form-control" id="end_time" name="end_time" type="time" value="{{ f.end_time }}" required></div>
+    <div class="col-md-6" id="venue-group"><label class="form-label" for="venue">Venue</label><input class="form-control" id="venue" name="venue" maxlength="200" value="{{ f.venue }}" placeholder="Room, building, address"></div>
+    <div class="col-md-6" id="link-group"><label class="form-label" for="meeting_link">Online meeting link</label><input class="form-control" id="meeting_link" name="meeting_link" type="url" maxlength="300" value="{{ f.meeting_link }}" placeholder="https://"></div>
+    <div class="col-md-6"><label class="form-label" for="registration_deadline">Registration deadline</label><input class="form-control" id="registration_deadline" name="registration_deadline" type="datetime-local" value="{{ f.registration_deadline }}" required></div>
+    <div class="col-md-6"><label class="form-label" for="banner_image">Banner image <span class="text-muted">(PNG/JPG/WEBP, max 4 MB)</span></label>
+      <input class="form-control" id="banner_image" name="banner_image" type="file" accept="image/png,image/jpeg,image/gif,image/webp">
+      {% if w and w.banner_image %}<div class="form-text">A banner is already set. Uploading a new image replaces it.</div>{% endif %}</div>
+  </div>
+  <div class="d-flex gap-2 mt-4"><button class="btn btn-accent" type="submit">{{ 'Save changes' if w else 'Create workshop' }}</button>
+    <a class="btn btn-outline-secondary" href="{{ url_for('organizer.workshops') if not w else url_for('workshops.details', wid=w._id) }}">Cancel</a></div>
+</form>
+<script src="{{ url_for('static', filename='js/workshop.js') }}"></script>

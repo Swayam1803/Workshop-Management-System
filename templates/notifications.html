@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import pagination, csrf %}
+{% block title %}Notifications{% endblock %}
+{% block content %}
+<div class="page-header"><div class="container d-flex justify-content-between align-items-center flex-wrap gap-2"><div><h1>Notifications</h1><p>Your full notification history</p></div>
+  <form method="post" action="{{ url_for('notifications.mark_all_read') }}">{{ csrf() }}<button class="btn btn-light">Mark all as read</button></form></div></div>
+<div class="container py-4"><div class="card-panel p-0">
+  {% for n in items %}
+  <div class="notif-row {{ '' if n.is_read else 'unread' }}">
+    <i class="fa-solid {{ {'registration':'fa-circle-check','cancellation':'fa-circle-xmark','reminder':'fa-bell','workshop_update':'fa-pen','workshop_cancelled':'fa-ban','waitlist_promotion':'fa-star','waitlist':'fa-hourglass-half','new_workshop':'fa-bullhorn','discussion_reply':'fa-reply','discussion':'fa-comments','feedback':'fa-star-half-stroke'}.get(n.notification_type,'fa-circle-info') }}"></i>
+    <div class="flex-grow-1"><div>{{ n.message }}</div><small class="text-muted">{{ n.created_at|pdatetime }}</small>
+      {% if n.related_workshop_id %}<a class="small ms-2" href="{{ url_for('workshops.details', wid=n.related_workshop_id) }}">View workshop</a>{% endif %}</div>
+    {% if not n.is_read %}<form method="post" action="{{ url_for('notifications.mark_read', nid=n._id) }}">{{ csrf() }}<button class="btn btn-sm btn-outline-secondary">Mark read</button></form>{% endif %}
+  </div>
+  {% else %}<div class="empty-state m-3">No notifications yet.</div>{% endfor %}
+</div>{{ pagination(page, pages, 'notifications.index', {}) }}</div>
+{% endblock %}

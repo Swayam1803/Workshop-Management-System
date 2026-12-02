@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import workshop_card, stat, status_badge %}
+{% block title %}My dashboard{% endblock %}
+{% block content %}
+<div class="page-header"><div class="container"><h1>Hello, {{ current_user.name.split()[0] }}</h1><p>Here is what is happening with your workshops.</p></div></div>
+<div class="container py-4">
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">{{ stat('fa-calendar-check', 'Upcoming workshops', upcoming|length) }}</div>
+    <div class="col-6 col-lg-3">{{ stat('fa-hourglass-half', 'On waiting lists', waiting|length, 'orange') }}</div>
+    <div class="col-6 col-lg-3">{{ stat('fa-graduation-cap', 'Completed', completed|length, 'green') }}</div>
+    <div class="col-6 col-lg-3">{{ stat('fa-bell', 'Unread notifications', unread, 'blue') }}</div>
+  </div>
+  <div class="card-panel mb-4">
+    <div class="d-flex justify-content-between mb-2"><h2 class="h5">Your next workshops</h2><a href="{{ url_for('user.my_workshops') }}">View all</a></div>
+    {% if upcoming %}<div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Workshop</th><th>Date</th><th>Mode</th><th></th></tr></thead><tbody>
+      {% for r in upcoming %}<tr><td><a href="{{ url_for('workshops.details', wid=r.workshop._id) }}">{{ r.workshop.title }}</a></td>
+        <td>{{ r.workshop.date|pdate }}, {{ r.workshop.start_time|ptime }}</td><td>{{ r.workshop.mode }}</td><td class="text-end">{{ status_badge(r.workshop.display_status) }}</td></tr>{% endfor %}
+    </tbody></table></div>
+    {% else %}<div class="empty-state">You have not registered for any upcoming workshop yet. <a href="{{ url_for('workshops.explore') }}">Explore workshops</a></div>{% endif %}
+  </div>
+  {% if suggestions %}<h2 class="h5">Suggested for you</h2><div class="row g-4">{% for w in suggestions %}{{ workshop_card(w) }}{% endfor %}</div>{% endif %}
+</div>
+{% endblock %}

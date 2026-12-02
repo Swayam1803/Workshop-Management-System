@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}Workshop Management System{% endblock %} · WorkshopHub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/dashboard.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/responsive.css') }}" rel="stylesheet">
+</head>
+<body>
+{% set role = current_user.role if current_user else None %}
+<nav class="navbar navbar-expand-lg app-navbar sticky-top">
+  <div class="container">
+    <a class="navbar-brand" href="{{ url_for('workshops.index') }}"><i class="fa-solid fa-chalkboard-user"></i> WorkshopHub</a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-label="Toggle navigation"><i class="fa-solid fa-bars"></i></button>
+    <div class="collapse navbar-collapse" id="mainNav">
+      {% if role == 'admin' %}
+        {% set links = [('admin.dashboard','Dashboard'),('admin.users','Manage Users'),('admin.organizers','Manage Organizers'),('admin.workshops','Manage Workshops'),('reports.index','Reports'),('user.profile','Profile')] %}
+      {% elif role == 'organizer' %}
+        {% set links = [('organizer.dashboard','Dashboard'),('organizer.workshops','My Workshops'),('organizer.create_workshop','Create Workshop'),('organizer.registrations','Registrations'),('organizer.analytics','Feedback Analytics'),('reports.index','Reports'),('user.profile','Profile')] %}
+      {% elif role == 'user' %}
+        {% set links = [('workshops.index','Home'),('workshops.explore','Explore Workshops'),('user.my_workshops','My Workshops'),('notifications.index','Notifications'),('user.profile','Profile')] %}
+      {% else %}
+        {% set links = [('workshops.index','Home'),('workshops.explore','Explore Workshops')] %}
+      {% endif %}
+      <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+        {% for ep, label in links %}
+        <li class="nav-item"><a class="nav-link {{ 'active' if request.endpoint == ep }}" href="{{ url_for(ep) }}">{{ label }}</a></li>
+        {% endfor %}
+      </ul>
+      <div class="d-flex align-items-center gap-2">
+        {% if current_user %}
+        <div class="dropdown">
+          <button class="btn nav-icon position-relative" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-label="Notifications">
+            <i class="fa-regular fa-bell"></i>
+            <span class="notif-badge" id="notif-badge" {% if not unread_count %}hidden{% endif %}>{{ unread_count if unread_count < 10 else '9+' }}</span>
+          </button>
+          <div class="dropdown-menu dropdown-menu-end notif-menu p-0">
+            <div class="notif-head"><strong>Notifications</strong>
+              <button class="btn btn-link btn-sm p-0" id="mark-all-read" type="button">Mark all as read</button></div>
+            <div id="notif-list">
+            {% for n in recent_notifications %}
+              <a class="notif-item {{ '' if n.is_read else 'unread' }}" data-notif="{{ n._id }}"
+                 href="{{ url_for('workshops.details', wid=n.related_workshop_id) if n.related_workshop_id else url_for('notifications.index') }}">
+                <span>{{ n.message }}</span><small>{{ n.created_at|timeago }}</small>
+              </a>
+            {% else %}
+              <div class="p-3 text-muted small">You're all caught up.</div>
+            {% endfor %}
+            </div>
+            <a class="notif-foot" href="{{ url_for('notifications.index') }}">View all notifications</a>
+          </div>
+        </div>
+        <div class="dropdown">
+          <button class="btn user-chip" data-bs-toggle="dropdown" aria-label="Account menu">
+            {% if current_user.profile_image %}<img src="{{ url_for('static', filename=current_user.profile_image) }}" alt="">
+            {% else %}<span class="avatar">{{ current_user.name[:1]|upper }}</span>{% endif %}
+            <span class="d-none d-xl-inline">{{ current_user.name.split()[0] }}</span>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><span class="dropdown-item-text small text-muted">{{ role|title }} account</span></li>
+            <li><a class="dropdown-item" href="{{ url_for('user.dashboard') }}"><i class="fa-solid fa-gauge me-2"></i>Dashboard</a></li>
+            <li><a class="dropdown-item" href="{{ url_for('user.profile') }}"><i class="fa-solid fa-user me-2"></i>Profile</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><form method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="dropdown-item" type="submit"><i class="fa-solid fa-right-from-bracket me-2"></i>Log out</button></form></li>
+          </ul>
+        </div>
+        {% else %}
+        <a class="btn btn-outline-light btn-sm px-3" href="{{ url_for('auth.login') }}">Log in</a>
+        <a class="btn btn-accent btn-sm px-3" href="{{ url_for('auth.register') }}">Sign up</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</nav>
+
+<div class="container flash-area">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+    <div class="alert alert-{{ {'error':'danger','success':'success','warning':'warning','info':'info'}.get(category,'info') }} alert-dismissible fade show" role="alert">
+      {{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    {% endfor %}
+  {% endwith %}
+</div>
+
+<main>{% block content %}{% endblock %}</main>
+
+<footer class="app-footer">
+  <div class="container d-flex flex-column flex-md-row justify-content-between gap-2">
+    <span><i class="fa-solid fa-chalkboard-user me-1"></i> WorkshopHub - discover, join and run workshops.</span>
+    <span>
+      <a href="{{ url_for('workshops.explore') }}">Explore</a>
+      {% if not current_user %}<a href="{{ url_for('auth.register_organizer') }}">Become an organizer</a>{% endif %}
+    </span>
+  </div>
+</footer>
+
+<!-- AI Workshop Assistant -->
+<button class="chat-fab" id="chat-toggle" aria-label="Open AI Workshop Assistant"><i class="fa-solid fa-robot"></i></button>
+<section class="chat-panel" id="chat-panel" hidden aria-label="AI Workshop Assistant">
+  <header><div><strong>Workshop Assistant</strong><small>Ask about workshops, dates and registration</small></div>
+    <button class="btn btn-sm text-white" id="chat-close" aria-label="Close chat"><i class="fa-solid fa-xmark"></i></button></header>
+  <div class="chat-body" id="chat-body">
+    <div class="msg bot">Hi! I can help you find workshops, check seats and explain how registration works. What would you like to know?</div>
+  </div>
+  <div class="chat-chips">
+    <button type="button" data-q="What workshops are coming up?">Upcoming workshops</button>
+    <button type="button" data-q="How do I register for a workshop?">How to register</button>
+    <button type="button" data-q="Which workshops have seats available?">Seats available</button>
+  </div>
+  <form class="chat-form" id="chat-form" autocomplete="off">
+    <input type="text" id="chat-input" maxlength="500" placeholder="Type your question…" aria-label="Your question" required>
+    <button class="btn btn-accent" type="submit" aria-label="Send"><i class="fa-solid fa-paper-plane"></i></button>
+  </form>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>window.APP = { chatUrl: "{{ url_for('chatbot.chat') }}", readAllUrl: "{{ url_for('notifications.mark_all_read') }}", readUrl: "{{ url_for('notifications.index') }}" };</script>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script src="{{ url_for('static', filename='js/chatbot.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

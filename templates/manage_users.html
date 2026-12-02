@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import csrf %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="page-header"><div class="container d-flex justify-content-between align-items-center flex-wrap gap-2"><div><h1>{{ title }}</h1><p>{{ users|length }} account{{ '' if users|length == 1 else 's' }}</p></div>
+  {% if role_filter == 'organizer' %}<button class="btn btn-accent" data-bs-toggle="modal" data-bs-target="#addOrganizer"><i class="fa-solid fa-plus me-1"></i>Add organizer</button>{% endif %}</div></div>
+<div class="container py-4">
+  <form class="mb-3 d-flex gap-2" method="get"><input class="form-control" style="max-width:340px" type="search" name="q" value="{{ q }}" placeholder="Search name or email"><button class="btn btn-outline-primary">Search</button></form>
+  <div class="card-panel"><div class="table-responsive"><table class="table align-middle">
+    <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Joined</th><th class="text-end">Actions</th></tr></thead><tbody>
+    {% for u in users %}<tr><td>{{ u.name }}</td><td>{{ u.email }}</td><td>{{ u.role|title }}</td>
+      <td><span class="badge text-bg-{{ u.account_status|status_color }}">{{ u.account_status|title }}</span></td><td>{{ u.created_at|pdate }}</td>
+      <td class="text-end text-nowrap">
+        {% if u.role != 'admin' %}
+        <button class="btn btn-sm btn-primary-soft" data-bs-toggle="modal" data-bs-target="#edit-{{ u._id }}" title="Edit"><i class="fa-solid fa-pen"></i></button>
+        <form class="d-inline" method="post" action="{{ url_for('admin.toggle_user', uid=u._id) }}">{{ csrf() }}<button class="btn btn-sm btn-outline-secondary">{{ 'Deactivate' if u.account_status == 'active' else 'Activate' }}</button></form>
+        <form class="d-inline" method="post" action="{{ url_for('admin.delete_user', uid=u._id) }}" data-confirm="Delete {{ u.name }}? Their registrations, reviews and messages will be removed.">{{ csrf() }}<button class="btn btn-sm btn-outline-danger" title="Delete"><i class="fa-solid fa-trash"></i></button></form>
+        {% endif %}</td></tr>
+      <div class="modal fade" id="edit-{{ u._id }}" tabindex="-1" aria-hidden="true"><div class="modal-dialog"><form class="modal-content" method="post" action="{{ url_for('admin.edit_user', uid=u._id) }}">{{ csrf() }}
+        <div class="modal-header"><h2 class="modal-title h5">Edit {{ u.name }}</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+        <div class="modal-body"><div class="mb-3"><label class="form-label">Name</label><input class="form-control" name="name" value="{{ u.name }}" required></div>
+          <div class="mb-3"><label class="form-label">Email</label><input class="form-control" type="email" name="email" value="{{ u.email }}" required></div>
+          <div class="mb-3"><label class="form-label">Phone</label><input class="form-control" name="phone" value="{{ u.phone or '' }}"></div>
+          <div><label class="form-label">Role</label><select class="form-select" name="role"><option value="user" {{ 'selected' if u.role == 'user' }}>User</option><option value="organizer" {{ 'selected' if u.role == 'organizer' }}>Organizer</option></select></div></div>
+        <div class="modal-footer"><button class="btn btn-accent">Save changes</button></div></form></div></div>
+    {% else %}<tr><td colspan="6"><div class="empty-state">No accounts found.</div></td></tr>{% endfor %}
+  </tbody></table></div></div>
+</div>
+{% if role_filter == 'organizer' %}
+<div class="modal fade" id="addOrganizer" tabindex="-1" aria-hidden="true"><div class="modal-dialog"><form class="modal-content" method="post" action="{{ url_for('admin.add_organizer') }}">{{ csrf() }}
+  <div class="modal-header"><h2 class="modal-title h5">Add organizer</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+  <div class="modal-body"><div class="mb-3"><label class="form-label">Full name</label><input class="form-control" name="name" required></div>
+    <div class="mb-3"><label class="form-label">Email</label><input class="form-control" type="email" name="email" required></div>
+    <div class="mb-3"><label class="form-label">Phone (optional)</label><input class="form-control" name="phone"></div>
+    <div><label class="form-label">Temporary password</label><input class="form-control" type="password" name="password" minlength="8" required><div class="form-text">At least 8 characters with letters and numbers. Share it securely.</div></div></div>
+  <div class="modal-footer"><button class="btn btn-accent">Create organizer</button></div></form></div></div>
+{% endif %}
+{% endblock %}

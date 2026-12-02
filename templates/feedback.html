@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import stars, rating_bars, csrf %}
+{% block title %}Feedback · {{ w.title }}{% endblock %}
+{% block content %}
+<div class="page-header"><div class="container"><h1>Feedback</h1><p><a class="text-white" href="{{ url_for('workshops.details', wid=w._id) }}">{{ w.title }}</a></p></div></div>
+<div class="container py-4"><div class="row g-4">
+  <div class="col-lg-4"><div class="card-panel text-center">
+    <div class="display-4 fw-bold">{{ '%.1f'|format(w.rating_avg) if w.rating_count else '–' }}</div>{{ stars(w.rating_avg) }}
+    <div class="small text-muted mb-3">{{ total }} review{{ '' if total == 1 else 's' }}</div>
+    <div class="text-start">{{ rating_bars(dist, total) }}</div></div></div>
+  <div class="col-lg-8">
+    <div class="card-panel mb-4">
+      <h2 class="h5">{{ 'Edit your review' if existing else 'Leave a review' }}</h2>
+      {% if eligible %}
+      <form method="post" id="feedback-form">{{ csrf() }}
+        <div class="star-input mb-3" role="radiogroup" aria-label="Rating">
+          {% for i in [5,4,3,2,1] %}<input type="radio" id="star{{ i }}" name="rating" value="{{ i }}" {{ 'checked' if existing and existing.rating == i }} required><label for="star{{ i }}" title="{{ i }} stars"><i class="fa-solid fa-star"></i></label>{% endfor %}
+        </div>
+        <textarea class="form-control mb-3" name="review" rows="4" maxlength="1500" placeholder="What did you think of the workshop?" required>{{ existing.review if existing else '' }}</textarea>
+        <button class="btn btn-accent" type="submit">{{ 'Update review' if existing else 'Submit review' }}</button>
+      </form>
+      {% else %}<p class="text-muted mb-0"><i class="fa-solid fa-circle-info me-1"></i>{{ reason }}</p>{% endif %}
+    </div>
+    <h2 class="h5">Participant reviews</h2>
+    {% for r in reviews %}<div class="review card-panel mb-2"><div class="d-flex justify-content-between"><b>{{ r.user.name }}</b><small class="text-muted">{{ r.created_at|pdate }}{% if r.updated_at and r.updated_at != r.created_at %} · edited{% endif %}</small></div>
+      {{ stars(r.rating) }}<p class="mb-0 mt-1 pre-line">{{ r.review }}</p></div>
+    {% else %}<div class="empty-state">No reviews yet.</div>{% endfor %}
+  </div>
+</div></div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/feedback.js') }}"></script>{% endblock %}

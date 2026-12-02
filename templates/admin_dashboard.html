@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import stat, chart, csrf %}
+{% block title %}Admin dashboard{% endblock %}
+{% block content %}
+<div class="page-header"><div class="container"><h1>Admin dashboard</h1><p>Platform-wide overview and activity.</p></div></div>
+<div class="container py-4">
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3 col-xl">{{ stat('fa-users', 'Registered users', stats.users) }}</div>
+    <div class="col-6 col-lg-3 col-xl">{{ stat('fa-user-tie', 'Organizers', stats.organizers, 'blue') }}</div>
+    <div class="col-6 col-lg-3 col-xl">{{ stat('fa-layer-group', 'Workshops', stats.workshops, 'green') }}</div>
+    <div class="col-6 col-lg-3 col-xl">{{ stat('fa-ticket', 'Registrations', stats.registrations, 'orange') }}</div>
+    <div class="col-6 col-lg-3 col-xl">{{ stat('fa-calendar-day', 'Upcoming', stats.upcoming, 'blue') }}</div>
+    <div class="col-6 col-lg-3 col-xl">{{ stat('fa-circle-check', 'Completed', stats.completed, 'green') }}</div>
+    <div class="col-6 col-lg-3 col-xl">{{ stat('fa-star', 'Avg. rating', ('%.2f'|format(stats.rating)) if stats.rating else '–', 'orange') }}</div>
+  </div>
+  {% if pending %}<div class="card-panel mb-4 border-warning"><h2 class="h6"><i class="fa-solid fa-user-clock me-2 text-warning"></i>Organizer applications awaiting approval</h2>
+    {% for u in pending %}<div class="d-flex justify-content-between align-items-center py-2 border-top"><div><b>{{ u.name }}</b> <span class="text-muted">{{ u.email }}</span></div>
+      <div class="d-flex gap-2"><form method="post" action="{{ url_for('admin.toggle_user', uid=u._id) }}">{{ csrf() }}<button class="btn btn-sm btn-success">Approve</button></form>
+      <form method="post" action="{{ url_for('admin.delete_user', uid=u._id) }}" data-confirm="Reject and delete this application?">{{ csrf() }}<button class="btn btn-sm btn-outline-danger">Reject</button></form></div></div>{% endfor %}</div>{% endif %}
+  <div class="row g-4 mb-4">
+    <div class="col-lg-4"><div class="card-panel"><h2 class="h6">Workshops by status</h2>{{ chart(charts.status, 'doughnut') }}</div></div>
+    <div class="col-lg-8"><div class="card-panel"><h2 class="h6">Registrations - last 14 days</h2>{{ chart(charts.regs, 'line') }}</div></div>
+    <div class="col-lg-5"><div class="card-panel"><h2 class="h6">Workshops by category</h2>{{ chart(charts.category, 'bar') }}</div></div>
+    <div class="col-lg-4"><div class="card-panel"><h2 class="h6">Most popular workshops</h2>{{ chart(charts.top, 'bar') }}</div></div>
+    <div class="col-lg-3"><div class="card-panel"><h2 class="h6">Platform ratings</h2>{{ chart(charts.ratings, 'bar') }}</div></div>
+  </div>
+  <div class="card-panel"><h2 class="h5">Recent registrations</h2><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Participant</th><th>Workshop</th><th>Status</th><th>When</th></tr></thead><tbody>
+    {% for r in recent %}<tr><td>{{ r.user.name }}</td><td>{{ r.title }}</td><td><span class="badge text-bg-{{ r.registration_status|status_color }}">{{ r.registration_status|title }}</span></td><td>{{ r.registration_date|timeago }}</td></tr>
+    {% else %}<tr><td colspan="4" class="text-muted">No activity yet.</td></tr>{% endfor %}</tbody></table></div></div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script><script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>{% endblock %}

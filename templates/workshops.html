@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import workshop_card, pagination %}
+{% block title %}Explore workshops{% endblock %}
+{% block content %}
+<div class="page-header"><div class="container"><h1>Explore workshops</h1><p>{{ total }} workshop{{ '' if total == 1 else 's' }} found, soonest first.</p></div></div>
+<div class="container py-4">
+  <form class="filter-bar" method="get" id="filter-form">
+    <div class="row g-2 align-items-end">
+      <div class="col-lg-4"><label class="form-label small" for="q">Search</label>
+        <div class="input-icon"><i class="fa-solid fa-magnifying-glass"></i><input class="form-control" id="q" type="search" name="q" value="{{ f.q }}" placeholder="Workshop name or instructor"></div></div>
+      <div class="col-6 col-lg-2"><label class="form-label small" for="category">Category</label>
+        <select class="form-select" id="category" name="category" data-autosubmit><option value="">All</option>
+          {% for c in CATEGORIES %}<option {{ 'selected' if f.category == c }}>{{ c }}</option>{% endfor %}</select></div>
+      <div class="col-6 col-lg-2"><label class="form-label small" for="date">Date</label>
+        <input class="form-control" id="date" type="date" name="date" value="{{ f.date }}" data-autosubmit></div>
+      <div class="col-6 col-lg-2"><label class="form-label small" for="mode">Mode</label>
+        <select class="form-select" id="mode" name="mode" data-autosubmit><option value="">Any</option>
+          {% for m in MODES %}<option {{ 'selected' if f.mode == m }}>{{ m }}</option>{% endfor %}</select></div>
+      <div class="col-6 col-lg-2"><label class="form-label small" for="availability">Availability</label>
+        <select class="form-select" id="availability" name="availability" data-autosubmit>
+          <option value="">Any</option><option value="available" {{ 'selected' if f.availability == 'available' }}>Seats available</option>
+          <option value="full" {{ 'selected' if f.availability == 'full' }}>Full</option></select></div>
+      <div class="col-6 col-lg-3"><label class="form-label small" for="status">Status</label>
+        <select class="form-select" id="status" name="status" data-autosubmit>
+          {% for val, label in status_filters %}<option value="{{ val }}" {{ 'selected' if f.status == val }}>{{ label }}</option>{% endfor %}</select></div>
+      <div class="col-6 col-lg-3"><label class="form-label small" for="sort">Sort by</label>
+        <select class="form-select" id="sort" name="sort" data-autosubmit>
+          <option value="date" {{ 'selected' if f.sort != 'rating' }}>Upcoming date</option>
+          <option value="rating" {{ 'selected' if f.sort == 'rating' }}>Highest rated</option></select></div>
+      <div class="col-lg-6 d-flex gap-2"><button class="btn btn-accent" type="submit">Apply filters</button>
+        <a class="btn btn-outline-secondary" href="{{ url_for('workshops.explore') }}">Reset</a></div>
+    </div>
+  </form>
+  <div class="row g-4 mt-1">
+    {% for w in workshops %}{{ workshop_card(w) }}{% else %}
+    <div class="col-12"><div class="empty-state">No workshops match these filters. Try widening your search.</div></div>{% endfor %}
+  </div>
+  {{ pagination(page, pages, 'workshops.explore', args) }}
+</div>
+{% endblock %}

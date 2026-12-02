@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import stat, chart, stars %}
+{% block title %}Feedback analytics{% endblock %}
+{% block content %}
+<div class="page-header"><div class="container"><h1>Feedback analytics</h1><p>{{ selected.title if selected else ('All workshops on the platform' if current_user.role == 'admin' else 'All of your workshops') }}</p></div></div>
+<div class="container py-4">
+  <form class="mb-4 d-flex gap-2 flex-wrap" method="get"><select class="form-select" style="max-width:380px" name="workshop_id" data-autosubmit aria-label="Workshop">
+    <option value="">{{ 'All workshops' }}</option>{% for w in all_workshops %}<option value="{{ w._id }}" {{ 'selected' if selected and selected._id == w._id }}>{{ w.title }} ({{ w.date|pdate }})</option>{% endfor %}</select>
+    <button class="btn btn-outline-primary">Show</button></form>
+  <div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">{{ stat('fa-star', 'Average rating', ('%.2f'|format(average)) if total else '–', 'orange') }}</div>
+    <div class="col-sm-6 col-lg-3">{{ stat('fa-comment-dots', 'Total feedback', total, 'blue') }}</div>
+    {% for s in [5,4] %}<div class="col-sm-6 col-lg-3">{{ stat('fa-star', s ~ '-star reviews', dist[s], 'green') }}</div>{% endfor %}
+  </div>
+  <div class="row g-4 mb-4">
+    <div class="col-lg-4"><div class="card-panel"><h2 class="h6">Rating distribution</h2>{{ chart(charts.dist, 'bar') }}
+      <div class="small text-muted mt-2">{% for s in [5,4,3,2,1] %}{{ s }}★ {{ dist[s] }}{{ ' · ' if not loop.last }}{% endfor %}</div></div></div>
+    <div class="col-lg-4"><div class="card-panel"><h2 class="h6">Feedback trend (average per day)</h2>{{ chart(charts.trend, 'line') }}</div></div>
+    <div class="col-lg-4"><div class="card-panel"><h2 class="h6">Average rating by workshop</h2>{{ chart(charts.per, 'bar') }}</div></div>
+  </div>
+  <div class="card-panel"><h2 class="h5">Participant comments</h2>
+    {% for r in comments %}<div class="review"><div class="d-flex justify-content-between"><b>{{ r.user.name }}</b><small class="text-muted">{{ r.workshop_title }} · {{ r.created_at|pdate }}</small></div>{{ stars(r.rating) }}<p class="mb-0 pre-line">{{ r.review }}</p></div>
+    {% else %}<div class="empty-state">No feedback has been submitted yet.</div>{% endfor %}</div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script><script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>{% endblock %}

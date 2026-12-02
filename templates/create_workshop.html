@@ -1,0 +1,6 @@
+{% extends 'base.html' %}
+{% block title %}Create workshop{% endblock %}
+{% block content %}
+<div class="page-header"><div class="container"><h1>Create a workshop</h1><p>Participants are notified as soon as it is published.</p></div></div>
+<div class="container py-4">{% set w = none %}{% include '_workshop_form.html' %}</div>
+{% endblock %}

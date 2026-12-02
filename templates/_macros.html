@@ -1,0 +1,67 @@
+{% macro stars(avg, count=None) %}
+<span class="stars" title="{{ avg }} out of 5">
+  {%- for i in range(1, 6) -%}
+    {%- if avg >= i - 0.25 -%}<i class="fa-solid fa-star"></i>
+    {%- elif avg >= i - 0.75 -%}<i class="fa-solid fa-star-half-stroke"></i>
+    {%- else -%}<i class="fa-regular fa-star"></i>{%- endif -%}
+  {%- endfor -%}
+  {% if count is not none %}<small class="text-muted ms-1">{% if count %}{{ '%.1f'|format(avg) }} ({{ count }}){% else %}No reviews yet{% endif %}</small>{% endif %}
+</span>
+{% endmacro %}
+
+{% macro status_badge(status) %}<span class="badge text-bg-{{ status|status_color }}">{{ status|title }}</span>{% endmacro %}
+
+{% macro workshop_card(w) %}
+<div class="col-md-6 col-xl-4">
+  <article class="wcard h-100">
+    <a class="wcard-banner" href="{{ url_for('workshops.details', wid=w._id) }}" aria-label="{{ w.title }}">
+      {% if w.banner_image %}<img src="{{ url_for('static', filename=w.banner_image) }}" alt="" loading="lazy">
+      {% else %}<span class="wcard-ph"><i class="fa-solid {{ w.category|cat_icon }}"></i></span>{% endif %}
+      <span class="badge text-bg-{{ w.display_status|status_color }}">{{ w.display_status|title }}</span>
+    </a>
+    <div class="wcard-body">
+      <div class="small text-muted mb-1">{{ w.category }}</div>
+      <h3 class="h6 wcard-title"><a href="{{ url_for('workshops.details', wid=w._id) }}">{{ w.title }}</a></h3>
+      <ul class="wcard-meta">
+        <li><i class="fa-solid fa-user-tie"></i>{{ w.instructor }}</li>
+        <li><i class="fa-regular fa-calendar"></i>{{ w.date|pdate }}, {{ w.start_time|ptime }} – {{ w.end_time|ptime }}</li>
+        <li><i class="fa-solid fa-location-dot"></i><span class="badge mode-{{ w.mode|lower }}">{{ w.mode }}</span></li>
+        <li><i class="fa-solid fa-chair"></i>{% if w.display_status == 'cancelled' %}Cancelled{% elif w.is_full %}Full · waiting list open{% else %}{{ w.seats_available }} of {{ w.max_capacity }} seats left{% endif %}</li>
+      </ul>
+      <div class="d-flex justify-content-between align-items-center mt-auto pt-2">
+        {{ stars(w.rating_avg, w.rating_count) }}
+        <a class="btn btn-sm btn-primary-soft" href="{{ url_for('workshops.details', wid=w._id) }}">View details</a>
+      </div>
+    </div>
+  </article>
+</div>
+{% endmacro %}
+
+{% macro pagination(page, pages, endpoint, args) %}
+{% if pages > 1 %}
+<nav aria-label="Pagination"><ul class="pagination justify-content-center mt-4">
+  <li class="page-item {{ 'disabled' if page <= 1 }}"><a class="page-link" href="{{ url_for(endpoint, page=page-1, **args) }}">Previous</a></li>
+  {% for p in range(1, pages + 1) %}<li class="page-item {{ 'active' if p == page }}"><a class="page-link" href="{{ url_for(endpoint, page=p, **args) }}">{{ p }}</a></li>{% endfor %}
+  <li class="page-item {{ 'disabled' if page >= pages }}"><a class="page-link" href="{{ url_for(endpoint, page=page+1, **args) }}">Next</a></li>
+</ul></nav>
+{% endif %}
+{% endmacro %}
+
+{% macro rating_bars(dist, total) %}
+{% for star in [5, 4, 3, 2, 1] %}
+<div class="rbar"><span>{{ star }} <i class="fa-solid fa-star"></i></span>
+  <div class="progress" role="progressbar" aria-label="{{ star }} star reviews"><div class="progress-bar" style="width: {{ (100 * dist[star] / total) if total else 0 }}%"></div></div>
+  <span class="text-muted">{{ dist[star] }}</span></div>
+{% endfor %}
+{% endmacro %}
+
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+
+{% macro stat(icon, label, value, tone='indigo') %}
+<div class="stat-card tone-{{ tone }}"><span class="stat-icon"><i class="fa-solid {{ icon }}"></i></span>
+  <div><div class="stat-value">{{ value }}</div><div class="stat-label">{{ label }}</div></div></div>
+{% endmacro %}
+
+{% macro chart(cfg, type='bar', height=260) %}
+<div class="chart-box" style="height: {{ height }}px"><canvas class="js-chart" data-type="{{ type }}" data-config='{{ cfg|tojson }}'></canvas></div>
+{% endmacro %}

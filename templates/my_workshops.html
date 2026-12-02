@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import status_badge, csrf %}
+{% block title %}My workshops{% endblock %}
+{% block content %}
+<div class="page-header"><div class="container d-flex justify-content-between align-items-center flex-wrap gap-2">
+  <div><h1>My workshops</h1><p>{{ 'Workshops you organize' if view == 'organizer' else 'Registrations, waiting lists and your participation history' }}</p></div>
+  {% if view == 'organizer' %}<a class="btn btn-accent" href="{{ url_for('organizer.create_workshop') }}"><i class="fa-solid fa-plus me-1"></i>Create workshop</a>{% endif %}
+</div></div>
+<div class="container py-4">
+{% if view == 'organizer' %}
+  <div class="card-panel"><div class="table-responsive"><table class="table align-middle">
+    <thead><tr><th>Workshop</th><th>Date</th><th>Status</th><th>Seats</th><th>Rating</th><th class="text-end">Actions</th></tr></thead><tbody>
+    {% for w in workshops %}<tr>
+      <td><a href="{{ url_for('workshops.details', wid=w._id) }}">{{ w.title }}</a><div class="small text-muted">{{ w.category }} · {{ w.mode }}</div></td>
+      <td>{{ w.date|pdate }}<div class="small text-muted">{{ w.start_time|ptime }}</div></td><td>{{ status_badge(w.display_status) }}</td>
+      <td>{{ w.registered_count }} / {{ w.max_capacity }}</td><td>{{ '%.1f'|format(w.rating_avg) if w.rating_count else '–' }}</td>
+      <td class="text-end text-nowrap">
+        <a class="btn btn-sm btn-primary-soft" href="{{ url_for('organizer.workshop_registrations', wid=w._id) }}" title="Participants"><i class="fa-solid fa-users"></i></a>
+        <a class="btn btn-sm btn-primary-soft" href="{{ url_for('organizer.edit_workshop', wid=w._id) }}" title="Edit"><i class="fa-solid fa-pen"></i></a>
+        <form class="d-inline" method="post" action="{{ url_for('organizer.delete_workshop', wid=w._id) }}" data-confirm="Permanently delete this workshop?">{{ csrf() }}
+          <button class="btn btn-sm btn-outline-danger" title="Delete"><i class="fa-solid fa-trash"></i></button></form></td></tr>
+    {% else %}<tr><td colspan="6"><div class="empty-state">You have not created any workshops yet.</div></td></tr>{% endfor %}
+  </tbody></table></div></div>
+{% else %}
+  {% for key, title in [('upcoming','Registered workshops'),('waitlisted','Waiting list'),('history','Participation history'),('cancelled','Cancelled registrations')] %}
+  <div class="card-panel mb-4"><h2 class="h5">{{ title }}</h2>
+    {% if groups[key] %}<div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Workshop</th><th>Date</th><th>Status</th><th class="text-end">Action</th></tr></thead><tbody>
+    {% for r in groups[key] %}<tr><td><a href="{{ url_for('workshops.details', wid=r.workshop._id) }}">{{ r.workshop.title }}</a><div class="small text-muted">{{ r.workshop.instructor }} · {{ r.workshop.mode }}</div></td>
+      <td>{{ r.workshop.date|pdate }}, {{ r.workshop.start_time|ptime }}</td>
+      <td>{{ status_badge(r.registration_status) }}{% if r.registration_status == 'waitlisted' %} <span class="small">#{{ r.waiting_list_position }}</span>{% endif %}
+          {% if key == 'history' %}{{ status_badge(r.workshop.display_status) }}{% endif %}</td>
+      <td class="text-end">
+        {% if key in ['upcoming','waitlisted'] and r.workshop.display_status == 'upcoming' %}
+        <form class="d-inline" method="post" action="{{ url_for('workshops.cancel_registration', wid=r.workshop._id) }}" data-confirm="Cancel this registration?">{{ csrf() }}
+          <input type="hidden" name="next" value="{{ url_for('user.my_workshops') }}"><button class="btn btn-sm btn-outline-danger">Cancel</button></form>
+        {% elif key == 'history' and r.workshop.display_status == 'completed' %}<a class="btn btn-sm btn-primary-soft" href="{{ url_for('feedback.feedback', wid=r.workshop._id) }}">Feedback</a>
+        {% elif key == 'cancelled' and r.workshop.display_status == 'upcoming' %}<a class="btn btn-sm btn-primary-soft" href="{{ url_for('workshops.details', wid=r.workshop._id) }}">Register again</a>{% endif %}
+      </td></tr>{% endfor %}</tbody></table></div>
+    {% else %}<div class="text-muted small">Nothing here yet.</div>{% endif %}
+  </div>
+  {% endfor %}
+{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import workshop_card, stars %}
+{% block title %}Discover workshops{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="container">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-7">
+        <h1>Learn something new, in a room or online.</h1>
+        <p class="lead">Browse workshops from real instructors, reserve your seat in a click, and join the waiting list when a session fills up.</p>
+        <form class="hero-search" action="{{ url_for('workshops.explore') }}" method="get">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="search" name="q" placeholder="Search by workshop or instructor" aria-label="Search workshops">
+          <button class="btn btn-accent" type="submit">Search</button>
+        </form>
+        <div class="mt-3 d-flex flex-wrap gap-2">
+          <a class="btn btn-light" href="{{ url_for('workshops.explore') }}">Explore workshops</a>
+          {% if not current_user %}<a class="btn btn-outline-light" href="{{ url_for('auth.register_organizer') }}">Host a workshop</a>{% endif %}
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="next-up">
+          <h2 class="h6">Next up</h2>
+          {% for w in upcoming[:3] %}
+          <a href="{{ url_for('workshops.details', wid=w._id) }}" class="next-item">
+            <span class="next-date"><b>{{ w.start_dt.strftime('%d') }}</b>{{ w.start_dt.strftime('%b') }}</span>
+            <span><strong>{{ w.title }}</strong><small>{{ w.start_time|ptime }} · {{ w.mode }} · {% if w.is_full %}Full{% else %}{{ w.seats_available }} seats left{% endif %}</small></span>
+          </a>
+          {% else %}<p class="small mb-0 opacity-75">No upcoming workshops yet. Organizers can publish one from their dashboard.</p>{% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="stat-band"><div class="container"><div class="row text-center g-3">
+  <div class="col-6 col-md-3"><div class="num">{{ stats.workshops }}</div>Workshops</div>
+  <div class="col-6 col-md-3"><div class="num">{{ stats.participants }}</div>Participants</div>
+  <div class="col-6 col-md-3"><div class="num">{{ stats.registrations }}</div>Seats booked</div>
+  <div class="col-6 col-md-3"><div class="num">{{ stats.organizers }}</div>Organizers</div>
+</div></div></section>
+
+<section class="py-5"><div class="container">
+  <div class="section-head"><h2>Featured workshops</h2><a href="{{ url_for('workshops.explore', sort='rating') }}">Top rated</a></div>
+  <div class="row g-4">{% for w in featured %}{{ workshop_card(w) }}{% else %}
+    <div class="col-12"><div class="empty-state">No workshops have been published yet.</div></div>{% endfor %}</div>
+</div></section>
+
+<section class="py-5 bg-white"><div class="container">
+  <div class="section-head"><h2>Browse by category</h2></div>
+  <div class="row g-3">
+    {% for name, count in categories %}
+    <div class="col-6 col-md-4 col-lg-3"><a class="cat-tile" href="{{ url_for('workshops.explore', category=name) }}">
+      <i class="fa-solid {{ name|cat_icon }}"></i><span>{{ name }}</span><small>{{ count }} open</small></a></div>
+    {% endfor %}
+  </div>
+</div></section>
+
+<section class="py-5"><div class="container">
+  <div class="section-head"><h2>Upcoming workshops</h2><a href="{{ url_for('workshops.explore') }}">See all</a></div>
+  <div class="row g-4">{% for w in upcoming %}{{ workshop_card(w) }}{% else %}
+    <div class="col-12"><div class="empty-state">Nothing is scheduled right now - check back soon.</div></div>{% endfor %}</div>
+</div></section>
+
+<section class="py-5 bg-white"><div class="container">
+  <div class="section-head"><h2>How it works</h2></div>
+  <div class="row g-4">
+    <div class="col-md-4"><div class="step"><span>1</span><h3 class="h6">Create a free account</h3><p>Sign up as a participant in under a minute.</p></div></div>
+    <div class="col-md-4"><div class="step"><span>2</span><h3 class="h6">Pick a workshop</h3><p>Filter by category, date, mode or availability and reserve a seat.</p></div></div>
+    <div class="col-md-4"><div class="step"><span>3</span><h3 class="h6">Attend and review</h3><p>Get reminders, join the discussion and rate the workshop afterwards.</p></div></div>
+  </div>
+</div></section>
+
+<section class="py-5"><div class="container">
+  <div class="section-head"><h2>What participants say</h2></div>
+  <div class="row g-4">
+    {% for t in testimonials %}
+    <div class="col-md-4"><figure class="quote">{{ stars(t.rating) }}<blockquote>{{ t.review }}</blockquote>
+      <figcaption>{{ t.user.name }} · <span class="text-muted">{{ t.workshop_title }}</span></figcaption></figure></div>
+    {% else %}<div class="col-12"><div class="empty-state">Reviews appear here once participants rate completed workshops.</div></div>{% endfor %}
+  </div>
+</div></section>
+{% endblock %}

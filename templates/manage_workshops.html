@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import status_badge, csrf %}
+{% block title %}Manage workshops{% endblock %}
+{% block content %}
+<div class="page-header"><div class="container"><h1>Manage workshops</h1><p>{{ workshops|length }} workshop{{ '' if workshops|length == 1 else 's' }} · monitor, edit or remove any workshop</p></div></div>
+<div class="container py-4">
+  <form class="mb-3 d-flex flex-wrap gap-2" method="get"><input class="form-control" style="max-width:300px" type="search" name="q" value="{{ q }}" placeholder="Search workshop or instructor">
+    <select class="form-select" style="max-width:200px" name="status" data-autosubmit>{% for val, label in status_filters %}<option value="{{ val or 'active' }}" {{ 'selected' if status == (val or 'active') }}>{{ label }}</option>{% endfor %}</select>
+    <button class="btn btn-outline-primary">Filter</button></form>
+  <div class="card-panel"><div class="table-responsive"><table class="table align-middle">
+    <thead><tr><th>Workshop</th><th>Organizer</th><th>Date</th><th>Seats</th><th>Status</th><th>Rating</th><th class="text-end">Actions</th></tr></thead><tbody>
+    {% for w in workshops %}<tr><td><a href="{{ url_for('workshops.details', wid=w._id) }}">{{ w.title }}</a><div class="small text-muted">{{ w.category }} · {{ w.mode }}</div></td>
+      <td>{{ w.organizer_name }}</td><td>{{ w.date|pdate }}<div class="small text-muted">{{ w.start_time|ptime }}</div></td><td>{{ w.registered_count }} / {{ w.max_capacity }}</td>
+      <td>{{ status_badge(w.display_status) }}</td><td>{{ '%.1f'|format(w.rating_avg) if w.rating_count else '–' }}</td>
+      <td class="text-end text-nowrap"><a class="btn btn-sm btn-primary-soft" href="{{ url_for('organizer.workshop_registrations', wid=w._id) }}" title="Participants"><i class="fa-solid fa-users"></i></a>
+        <a class="btn btn-sm btn-primary-soft" href="{{ url_for('discussions.discussions', wid=w._id) }}" title="Moderate discussion"><i class="fa-regular fa-comments"></i></a>
+        <a class="btn btn-sm btn-primary-soft" href="{{ url_for('organizer.edit_workshop', wid=w._id) }}" title="Edit"><i class="fa-solid fa-pen"></i></a>
+        <form class="d-inline" method="post" action="{{ url_for('organizer.delete_workshop', wid=w._id) }}" data-confirm="Permanently delete this workshop?">{{ csrf() }}<button class="btn btn-sm btn-outline-danger" title="Delete"><i class="fa-solid fa-trash"></i></button></form></td></tr>
+    {% else %}<tr><td colspan="7"><div class="empty-state">No workshops found.</div></td></tr>{% endfor %}
+  </tbody></table></div></div>
+</div>
+{% endblock %}

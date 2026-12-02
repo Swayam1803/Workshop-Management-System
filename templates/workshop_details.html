@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import stars, status_badge, rating_bars %}
+{% block title %}{{ w.title }}{% endblock %}
+{% block content %}
+<div class="detail-banner">
+  {% if w.banner_image %}<img src="{{ url_for('static', filename=w.banner_image) }}" alt="">{% else %}<span class="wcard-ph"><i class="fa-solid {{ w.category|cat_icon }}"></i></span>{% endif %}
+</div>
+<div class="container py-4">
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <div class="d-flex flex-wrap gap-2 mb-2">{{ status_badge(w.display_status) }}<span class="badge mode-{{ w.mode|lower }}">{{ w.mode }}</span><span class="badge text-bg-light border">{{ w.category }}</span></div>
+      <h1 class="h2">{{ w.title }}</h1>
+      <div class="mb-3">{{ stars(w.rating_avg, w.rating_count) }}</div>
+      <div class="info-grid">
+        <div><i class="fa-regular fa-calendar"></i><span>Date</span><b>{{ w.date|pdate }}</b></div>
+        <div><i class="fa-regular fa-clock"></i><span>Time</span><b>{{ w.start_time|ptime }} – {{ w.end_time|ptime }}</b></div>
+        <div><i class="fa-solid fa-user-tie"></i><span>Instructor</span><b>{{ w.instructor }}</b></div>
+        <div><i class="fa-solid fa-location-dot"></i><span>Venue</span><b>{{ w.venue }}</b></div>
+        <div><i class="fa-solid fa-hourglass-half"></i><span>Register by</span><b>{{ w.registration_deadline|pdatetime }}</b></div>
+        <div><i class="fa-solid fa-users"></i><span>Organizer</span><b>{{ organizer.name if organizer else 'Unknown' }}</b></div>
+      </div>
+      <h2 class="h5 mt-4">About this workshop</h2>
+      <p class="pre-line">{{ w.description }}</p>
+      {% if w.meeting_link %}
+        {% if can_see_link %}<p><i class="fa-solid fa-video me-2"></i><a href="{{ w.meeting_link }}" target="_blank" rel="noopener noreferrer">Join the online session</a></p>
+        {% else %}<p class="text-muted"><i class="fa-solid fa-video me-2"></i>The meeting link is shown to registered participants.</p>{% endif %}
+      {% endif %}
+
+      <div class="card-panel mt-4">
+        <div class="d-flex justify-content-between align-items-center mb-3"><h2 class="h5 mb-0">Ratings &amp; reviews</h2>
+          <a class="btn btn-sm btn-primary-soft" href="{{ url_for('feedback.feedback', wid=w._id) }}">All reviews / leave feedback</a></div>
+        {% if w.rating_count %}
+        <div class="row g-4 align-items-center"><div class="col-sm-4 text-center"><div class="display-5 fw-bold">{{ '%.1f'|format(w.rating_avg) }}</div>{{ stars(w.rating_avg) }}<div class="small text-muted">{{ w.rating_count }} review{{ '' if w.rating_count == 1 else 's' }}</div></div>
+          <div class="col-sm-8">{{ rating_bars(dist, w.rating_count) }}</div></div>
+        {% for r in reviews %}<div class="review"><b>{{ r.user.name }}</b> {{ stars(r.rating) }}<p class="mb-0 pre-line">{{ r.review }}</p></div>{% endfor %}
+        {% else %}<p class="text-muted mb-0">No reviews yet. Feedback opens after the workshop is completed.</p>{% endif %}
+      </div>
+      <a class="btn btn-outline-secondary mt-3" href="{{ url_for('discussions.discussions', wid=w._id) }}"><i class="fa-regular fa-comments me-2"></i>Discussion ({{ discussion_count }})</a>
+    </div>
+
+    <div class="col-lg-4">
+      <aside class="side-card">
+        <div class="d-flex justify-content-between"><span>Seats</span><b>{{ w.registered_count }} / {{ w.max_capacity }} taken</b></div>
+        <div class="progress my-2" role="progressbar" aria-label="Seats taken"><div class="progress-bar {{ 'bg-danger' if w.is_full else '' }}" style="width: {{ 100 * w.registered_count / w.max_capacity }}%"></div></div>
+        <div class="small text-muted mb-3">{% if w.is_full %}No seats left{% else %}{{ w.seats_available }} seat{{ '' if w.seats_available == 1 else 's' }} available{% endif %}{% if waitlisted %} · {{ waitlisted }} on waiting list{% endif %}</div>
+
+        {% if not current_user %}
+          <a class="btn btn-accent w-100" href="{{ url_for('auth.login', next=request.path) }}">Log in to register</a>
+        {% elif current_user.role == 'user' %}
+          {% if reg and reg.registration_status == 'registered' %}
+            <div class="alert alert-success py-2"><i class="fa-solid fa-circle-check me-1"></i>You are registered. Seat confirmed.</div>
+            {% if w.display_status == 'upcoming' %}
+            <form method="post" action="{{ url_for('workshops.cancel_registration', wid=w._id) }}" data-confirm="Cancel your registration for this workshop?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-outline-danger w-100">Cancel registration</button></form>{% endif %}
+          {% elif reg and reg.registration_status == 'waitlisted' %}
+            <div class="alert alert-warning py-2"><i class="fa-solid fa-hourglass-half me-1"></i>You are #{{ reg.waiting_list_position }} on the waiting list.</div>
+            <form method="post" action="{{ url_for('workshops.cancel_registration', wid=w._id) }}" data-confirm="Leave the waiting list?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-outline-danger w-100">Leave waiting list</button></form>
+          {% elif blocker %}
+            <button class="btn btn-secondary w-100" disabled>Registration unavailable</button><div class="small text-muted mt-2">{{ blocker }}</div>
+          {% else %}
+            <form method="post" action="{{ url_for('workshops.register', wid=w._id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn {{ 'btn-warning' if w.is_full else 'btn-accent' }} w-100">{{ 'Join waiting list' if w.is_full else 'Register now' }}</button></form>
+            {% if reg and reg.registration_status == 'cancelled' %}<div class="small text-muted mt-2">You cancelled earlier - you can register again.</div>{% endif %}
+          {% endif %}
+          <a class="btn btn-link w-100 mt-2" href="{{ url_for('user.my_workshops') }}">View my workshops</a>
+        {% else %}
+          <div class="small text-muted">Organizer and admin accounts cannot register for workshops.</div>
+        {% endif %}
+
+        {% if is_manager %}
+        <hr><div class="d-grid gap-2">
+          <a class="btn btn-primary-soft" href="{{ url_for('organizer.workshop_registrations', wid=w._id) }}"><i class="fa-solid fa-users me-2"></i>Participants &amp; waiting list</a>
+          <a class="btn btn-primary-soft" href="{{ url_for('organizer.edit_workshop', wid=w._id) }}"><i class="fa-solid fa-pen me-2"></i>Edit workshop</a>
+          <a class="btn btn-primary-soft" href="{{ url_for('organizer.analytics', workshop_id=w._id) }}"><i class="fa-solid fa-chart-column me-2"></i>Feedback analytics</a>
+          {% if w.display_status in ['upcoming','ongoing'] %}
+          <form method="post" action="{{ url_for('organizer.cancel_workshop', wid=w._id) }}" data-confirm="Cancel this workshop? All participants will be notified.">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-outline-warning w-100">Cancel workshop</button></form>{% endif %}
+          <form method="post" action="{{ url_for('organizer.delete_workshop', wid=w._id) }}" data-confirm="Permanently delete this workshop and all its registrations, reviews and discussions?">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-outline-danger w-100">Delete workshop</button></form>
+        </div>{% endif %}
+      </aside>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import csrf %}
+{% block title %}Profile{% endblock %}
+{% block content %}
+<div class="page-header"><div class="container"><h1>Your profile</h1><p>{{ current_user.role|title }} account · member since {{ current_user.created_at|pdate }}</p></div></div>
+<div class="container py-4"><div class="row g-4">
+  <div class="col-lg-7"><form method="post" enctype="multipart/form-data" class="card-panel">{{ csrf() }}<input type="hidden" name="action" value="profile">
+    <h2 class="h5 mb-3">Personal information</h2>
+    <div class="d-flex align-items-center gap-3 mb-3">
+      {% if current_user.profile_image %}<img class="profile-img" src="{{ url_for('static', filename=current_user.profile_image) }}" alt="Profile photo">{% else %}<span class="avatar avatar-lg">{{ current_user.name[:1]|upper }}</span>{% endif %}
+      <div class="flex-grow-1"><label class="form-label" for="profile_image">Profile photo</label><input class="form-control" id="profile_image" name="profile_image" type="file" accept="image/png,image/jpeg,image/gif,image/webp"></div></div>
+    <div class="mb-3"><label class="form-label" for="name">Full name</label><input class="form-control" id="name" name="name" maxlength="80" value="{{ current_user.name }}" required></div>
+    <div class="mb-3"><label class="form-label" for="email">Email</label><input class="form-control" id="email" value="{{ current_user.email }}" disabled><div class="form-text">Contact an administrator to change your email.</div></div>
+    <div class="mb-3"><label class="form-label" for="phone">Phone</label><input class="form-control" id="phone" name="phone" maxlength="20" value="{{ current_user.phone or '' }}"></div>
+    <button class="btn btn-accent" type="submit">Save changes</button></form></div>
+  <div class="col-lg-5"><form method="post" class="card-panel">{{ csrf() }}<input type="hidden" name="action" value="password">
+    <h2 class="h5 mb-3">Change password</h2>
+    <div class="mb-3"><label class="form-label" for="current_password">Current password</label><input class="form-control" id="current_password" type="password" name="current_password" required></div>
+    <div class="mb-3"><label class="form-label" for="new_password">New password</label><input class="form-control" id="new_password" type="password" name="new_password" minlength="8" required></div>
+    <div class="mb-3"><label class="form-label" for="confirm_password">Confirm new password</label><input class="form-control" id="confirm_password" type="password" name="confirm_password" required></div>
+    <button class="btn btn-outline-primary" type="submit">Update password</button></form></div>
+</div></div>
+{% endblock %}

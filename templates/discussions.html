@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import csrf %}
+{% block title %}Discussion · {{ w.title }}{% endblock %}
+{% block content %}
+<div class="page-header"><div class="container"><h1>Discussion</h1><p><a class="text-white" href="{{ url_for('workshops.details', wid=w._id) }}">{{ w.title }}</a></p></div></div>
+<div class="container py-4" style="max-width: 860px">
+  <div class="card-panel mb-4">
+    {% if current_user %}
+    <form method="post">{{ csrf() }}<label class="form-label" for="message">Ask a question or share a comment</label>
+      <textarea class="form-control mb-2" id="message" name="message" rows="3" maxlength="1000" required></textarea>
+      <button class="btn btn-accent" type="submit">Post</button></form>
+    {% else %}<a href="{{ url_for('auth.login', next=request.path) }}">Log in</a> to ask a question or comment.{% endif %}
+  </div>
+  <div id="threads">
+  {% for t in threads %}
+  <article class="thread">
+    <div class="d-flex justify-content-between"><div><b>{{ t.author.name }}</b>{% if t.author.role != 'user' %} <span class="badge text-bg-primary">{{ t.author.role|title }}</span>{% endif %}<small class="text-muted ms-2">{{ t.created_at|timeago }}</small></div>
+      {% if can_moderate or (current_user and current_user._id == t.user_id) %}
+      <form method="post" action="{{ url_for('discussions.delete', did=t._id) }}" data-confirm="Delete this message and its replies?">{{ csrf() }}<button class="btn btn-sm btn-link text-danger p-0">Delete</button></form>{% endif %}</div>
+    <p class="mb-2 pre-line">{{ t.message }}</p>
+    {% for r in t.replies %}<div class="reply"><div class="d-flex justify-content-between"><div><b>{{ r.author.name }}</b>{% if r.author.role != 'user' %} <span class="badge text-bg-primary">{{ r.author.role|title }}</span>{% endif %}<small class="text-muted ms-2">{{ r.created_at|timeago }}</small></div>
+      {% if can_moderate or (current_user and current_user._id == r.user_id) %}<form method="post" action="{{ url_for('discussions.delete', did=r._id) }}" data-confirm="Delete this reply?">{{ csrf() }}<button class="btn btn-sm btn-link text-danger p-0">Delete</button></form>{% endif %}</div>
+      <p class="mb-0 pre-line">{{ r.message }}</p></div>{% endfor %}
+    {% if current_user %}<form method="post" class="reply-form">{{ csrf() }}<input type="hidden" name="parent_id" value="{{ t._id }}">
+      <input class="form-control form-control-sm" name="message" maxlength="1000" placeholder="Write a reply…" aria-label="Reply" required><button class="btn btn-sm btn-primary-soft">Reply</button></form>{% endif %}
+  </article>
+  {% else %}<div class="empty-state">No questions yet. Be the first to ask.</div>{% endfor %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,18 @@
+/* Responsive adjustments for tablets and phones */
+@media (max-width: 991.98px) {
+  .side-card { position: static; }
+  .app-navbar .navbar-collapse { padding: .8rem 0; }
+  .app-navbar .d-flex.align-items-center { margin-top: .5rem; }
+  .hero { padding: 3rem 0 2.5rem; }
+}
+@media (max-width: 575.98px) {
+  .hero-search { flex-wrap: wrap; padding: .6rem; } .hero-search input { flex-basis: 70%; }
+  .detail-banner { height: 180px; }
+  .page-header h1 { font-size: 1.4rem; }
+  .stat-value { font-size: 1.25rem; }
+  .auth-card { padding: 1.3rem; }
+  .chat-panel { right: 14px; bottom: 84px; } .chat-fab { right: 14px; bottom: 14px; }
+  .reply { margin-left: .4rem; }
+  .app-footer a { margin-left: .5rem; }
+}
+@media print { .app-navbar, .chat-fab, .chat-panel, .app-footer { display: none !important; } }

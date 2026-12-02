@@ -1,0 +1,6 @@
+{% extends 'base.html' %}
+{% block title %}Edit workshop{% endblock %}
+{% block content %}
+<div class="page-header"><div class="container"><h1>Edit workshop</h1><p>{{ w.title }}. Participants are notified when the date, time or mode changes.</p></div></div>
+<div class="container py-4">{% include '_workshop_form.html' %}</div>
+{% endblock %}
